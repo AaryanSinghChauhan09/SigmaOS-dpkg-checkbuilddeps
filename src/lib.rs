@@ -123,10 +123,24 @@ fn verrevcmp(a: &str, b: &str) -> Ordering {
             return ca.cmp(&cb);
         }
         if ca != cb {
-            return ca.cmp(&cb);
+            // dpkg verrevcmp order(): letters sort before other
+            // non-digit chars ('+' is 43+256 > 'z'), end-of-string is 0.
+            return char_order(ca).cmp(&char_order(cb));
         }
         i += 1;
         j += 1;
+    }
+}
+
+/// dpkg `order()`: NUL→0, alpha→ASCII, other→ASCII+256.
+/// '~' and digits never reach this (handled earlier in the loop).
+fn char_order(c: u8) -> i64 {
+    if c == 0 {
+        0
+    } else if c.is_ascii_alphabetic() {
+        c as i64
+    } else {
+        c as i64 + 256
     }
 }
 
@@ -505,6 +519,9 @@ mod tests {
         assert!(v("1.0-1") < v("1.0-2"));
         assert!(v("2:1.0-1") > v("1:9.9-9"));
         assert_eq!(v("1.0-1"), v("1.0-1"));
+        // dpkg order(): letters sort before punctuation ('+' > 'z')
+        assert!(v("1.0b") < v("1.0+a"));
+        assert!(v("1.0+dfsg") > v("1.0a"));
     }
 
     #[test]
