@@ -52,95 +52,63 @@ impl DebianVersion {
 /// end-of-string; digits compare numerically and before non-digits;
 /// non-digit runs compare bytewise.
 fn verrevcmp(a: &str, b: &str) -> Ordering {
-    let ab = a.as_bytes();
-    let bb = b.as_bytes();
-    let (mut i, mut j) = (0usize, 0usize);
-    loop {
-        // skip leading non-digit? Debian compares char-by-char with rules.
-        if i >= ab.len() && j >= bb.len() {
-            return Ordering::Equal;
+    use Ordering::*;
+    // Canonical dpkg verrevcmp: order() maps NUL→0, '~'→-1,
+    // alphanumerics→ASCII, everything else→ASCII+256. Digit runs
+    // compare numerically after leading-zero stripping.
+    fn order(c: u8) -> i32 {
+        match c {
+            0 => 0,
+            b'~' => -1,
+            c if c.is_ascii_alphanumeric() => c as i32,
+            c => c as i32 + 256,
         }
-        // '~' handling
-        let ca = if i < ab.len() { ab[i] } else { 0 };
-        let cb = if j < bb.len() { bb[j] } else { 0 };
-        if ca == b'~' || cb == b'~' {
-            if ca != cb {
-                return if ca == b'~' {
-                    Ordering::Less
-                } else {
-                    Ordering::Greater
-                };
-            }
-            i += 1;
-            j += 1;
-            continue;
-        }
-        let a_digit = ca.is_ascii_digit();
-        let b_digit = cb.is_ascii_digit();
-        if a_digit && b_digit {
-            // numeric run compare (strip leading zeros)
-            let mut ai = i;
-            let mut bj = j;
-            while ai < ab.len() && ab[ai] == b'0' {
-                ai += 1;
-            }
-            while bj < bb.len() && bb[bj] == b'0' {
-                bj += 1;
-            }
-            let astart = ai;
-            while ai < ab.len() && ab[ai].is_ascii_digit() {
-                ai += 1;
-            }
-            let bstart = bj;
-            while bj < bb.len() && bb[bj].is_ascii_digit() {
-                bj += 1;
-            }
-            let alen = ai - astart;
-            let blen = bj - bstart;
-            if alen != blen {
-                return alen.cmp(&blen);
-            }
-            for k in 0..alen {
-                if ab[astart + k] != bb[bstart + k] {
-                    return ab[astart + k].cmp(&bb[bstart + k]);
-                }
-            }
-            // equal numeric value; continue from end of digit runs
-            i = ai;
-            j = bj;
-            continue;
-        }
-        if a_digit != b_digit {
-            // digits sort before non-digits
-            return if a_digit {
-                Ordering::Less
-            } else {
-                Ordering::Greater
-            };
-        }
-        if ca == 0 || cb == 0 {
-            // one string exhausted
-            return ca.cmp(&cb);
-        }
-        if ca != cb {
-            // dpkg verrevcmp order(): letters sort before other
-            // non-digit chars ('+' is 43+256 > 'z'), end-of-string is 0.
-            return char_order(ca).cmp(&char_order(cb));
-        }
-        i += 1;
-        j += 1;
     }
-}
-
-/// dpkg `order()`: NUL→0, alpha→ASCII, other→ASCII+256.
-/// '~' and digits never reach this (handled earlier in the loop).
-fn char_order(c: u8) -> i64 {
-    if c == 0 {
-        0
-    } else if c.is_ascii_alphabetic() {
-        c as i64
-    } else {
-        c as i64 + 256
+    let (mut a, mut b) = (a.as_bytes(), b.as_bytes());
+    loop {
+        let mut first_diff = 0i32;
+        // Non-digit portions char-by-char (digits compare via order()).
+        while a.first().is_some_and(|c| !c.is_ascii_digit())
+            || b.first().is_some_and(|c| !c.is_ascii_digit())
+        {
+            let ac = order(*a.first().unwrap_or(&0));
+            let bc = order(*b.first().unwrap_or(&0));
+            if ac != bc {
+                return if ac < bc { Less } else { Greater };
+            }
+            if !a.is_empty() {
+                a = &a[1..];
+            }
+            if !b.is_empty() {
+                b = &b[1..];
+            }
+        }
+        while a.first() == Some(&b'0') {
+            a = &a[1..];
+        }
+        while b.first() == Some(&b'0') {
+            b = &b[1..];
+        }
+        while a.first().is_some_and(u8::is_ascii_digit) && b.first().is_some_and(u8::is_ascii_digit)
+        {
+            if first_diff == 0 {
+                first_diff = *a.first().unwrap() as i32 - *b.first().unwrap() as i32;
+            }
+            a = &a[1..];
+            b = &b[1..];
+        }
+        if a.first().is_some_and(u8::is_ascii_digit) {
+            return Greater;
+        }
+        if b.first().is_some_and(u8::is_ascii_digit) {
+            return Less;
+        }
+        if first_diff != 0 {
+            return if first_diff < 0 { Less } else { Greater };
+        }
+        if a.is_empty() && b.is_empty() {
+            return Equal;
+        }
     }
 }
 
@@ -149,12 +117,13 @@ impl Ord for DebianVersion {
         self.epoch
             .cmp(&other.epoch)
             .then_with(|| verrevcmp(&self.upstream, &other.upstream))
-            .then_with(|| match (&self.revision, &other.revision) {
-                (None, None) => Ordering::Equal,
-                // no revision sorts before any revision
-                (None, Some(_)) => Ordering::Less,
-                (Some(_), None) => Ordering::Greater,
-                (Some(a), Some(b)) => verrevcmp(a, b),
+            .then_with(|| {
+                // Absent revision compares as "" — dpkg gives
+                // '1.0-0' == '1.0' but '1.0-0~x' < '1.0'.
+                verrevcmp(
+                    self.revision.as_deref().unwrap_or(""),
+                    other.revision.as_deref().unwrap_or(""),
+                )
             })
     }
 }
