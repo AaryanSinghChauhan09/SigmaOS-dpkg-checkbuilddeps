@@ -11,7 +11,7 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 - **Implementation:** Rust crate — 2 source file(s), ~672 LOC
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 0
-- **Last commit:** dpkg-checkbuilddeps: Build-Depends satisfiability checker (63 seconds ago)
+- **Last commit:** Add AI-AGENT-STATUS.md and AGENTS.md (12 minutes ago)
 - **Working tree:** clean
 
 ## Connection status
