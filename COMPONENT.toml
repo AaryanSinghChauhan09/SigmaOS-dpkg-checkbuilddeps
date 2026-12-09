@@ -1,0 +1,16 @@
+[component]
+name = "SigmaOS-dpkg-checkbuilddeps"
+tier = 2
+stability = "beta"
+language = "rust"
+description = "dpkg-checkbuilddeps-compatible Build-Depends satisfiability checker"
+upstream = []
+
+[contract]
+provides = ["dpkg-checkbuilddeps", "sigmaos-dpkg-checkbuilddeps"]
+depends_on = []
+
+[maturity]
+status = "Implemented"
+test_evidence = "cargo test"
+next_milestone = "build-profile evaluation, --host-arch/--target-arch full matrix"

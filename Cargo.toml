@@ -1,0 +1,14 @@
+[package]
+name = "sigmaos-dpkg-checkbuilddeps"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "dpkg-checkbuilddeps-compatible Build-Depends satisfiability checker"
+
+[lib]
+name = "sigmaos_dpkg_checkbuilddeps"
+path = "src/lib.rs"
+
+[[bin]]
+name = "dpkg-checkbuilddeps"
+path = "src/main.rs"
