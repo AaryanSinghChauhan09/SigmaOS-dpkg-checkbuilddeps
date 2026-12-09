@@ -8,16 +8,16 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-dpkg-checkbuilddeps
 - **Description:** dpkg-checkbuilddeps-compatible Build-Depends satisfiability checker
-- **Implementation:** Rust crate — 2 source file(s), ~672 LOC
+- **Implementation:** Rust crate — 2 source file(s), ~689 LOC
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 0
-- **Last commit:** docs: refresh AI-AGENT-STATUS.md (generated status, connections, agent rules) (3 minutes ago)
+- **Last commit:** verrevcmp: letters sort before punctuation per dpkg order() (4 minutes ago)
 - **Working tree:** clean
 
 ## Connection status
 
 - **Origin:** https://github.com/AaryanSinghChauhan09/SigmaOS-dpkg-checkbuilddeps.git
-- **Unpushed commits:** 2
+- **Unpushed commits:** 0
 - **Registry:** declared in COMPONENTS.toml
 - **Interconnect:** `tools-sigmaos.sh` present
 - **Provides:** dpkg-checkbuilddeps, sigmaos-dpkg-checkbuilddeps
