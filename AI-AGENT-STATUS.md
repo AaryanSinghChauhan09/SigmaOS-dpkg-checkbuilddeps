@@ -8,11 +8,11 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-dpkg-checkbuilddeps
 - **Description:** dpkg-checkbuilddeps-compatible Build-Depends satisfiability checker
-- **Implementation:** Rust crate — 2 source file(s), ~689 LOC
+- **Implementation:** Rust crate — 2 source file(s), ~658 LOC
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 0
-- **Last commit:** docs: refresh AI-AGENT-STATUS.md (generated status, connections, agent rules) (2026-12-09)
-- **Working tree:** 1 uncommitted change(s)
+- **Last commit:** checkbuilddeps: fix verrevcmp + revision-vs-absent ordering (2026-12-09)
+- **Working tree:** clean
 
 ## Connection status
 
