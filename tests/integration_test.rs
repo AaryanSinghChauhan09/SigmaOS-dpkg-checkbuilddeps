@@ -16,7 +16,9 @@ fn no_build_depends_reports_clean() {
     .unwrap();
 
     // Arrange/Act: control file is a positional operand (real CLI).
-    let out = bin().arg(&ctl).output().unwrap();
+    // -I ignores builtin vendor deps so host dpkg/vendor state cannot
+    // make this environment-dependent.
+    let out = bin().arg("-I").arg(&ctl).output().unwrap();
 
     // Assert: clean run — success, silent on both streams.
     assert!(out.status.success());
