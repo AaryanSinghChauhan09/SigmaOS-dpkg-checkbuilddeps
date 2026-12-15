@@ -5,6 +5,7 @@ version = 4
 [[package]]
 name = "sigmaos-dpkg-architecture"
 version = "0.1.0"
+source = "git+https://github.com/AaryanSinghChauhan09/SigmaOS-dpkg-architecture.git?rev=c77c2806efa03b61cfb2c538a9850bd23e1b821f#c77c2806efa03b61cfb2c538a9850bd23e1b821f"
 
 [[package]]
 name = "sigmaos-dpkg-checkbuilddeps"

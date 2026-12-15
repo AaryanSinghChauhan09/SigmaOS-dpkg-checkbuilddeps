@@ -14,4 +14,4 @@ name = "dpkg-checkbuilddeps"
 path = "src/main.rs"
 
 [dependencies]
-sigmaos-dpkg-architecture = { path = "../SigmaOS-dpkg-architecture" }
+sigmaos-dpkg-architecture = { git = "https://github.com/AaryanSinghChauhan09/SigmaOS-dpkg-architecture.git", rev = "c77c2806efa03b61cfb2c538a9850bd23e1b821f" }
