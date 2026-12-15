@@ -5,9 +5,16 @@ use sigmaos_dpkg_checkbuilddeps::{build_depends_fields, check, InstalledDb};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
+const USAGE: &str = "usage: dpkg-checkbuilddeps [-c control] [--arch ARCH] [--dumpdb] [pkg...]";
+
 fn usage() -> ! {
-    eprintln!("usage: dpkg-checkbuilddeps [-c control] [--arch ARCH] [--dumpdb] [pkg...]");
+    eprintln!("{USAGE}");
     std::process::exit(2);
+}
+
+fn help() -> ! {
+    println!("{USAGE}");
+    std::process::exit(0);
 }
 
 /// Query installed packages via dpkg-query (fallback: empty db).
@@ -72,7 +79,7 @@ fn main() -> ExitCode {
             "-c" | "--control" => control = PathBuf::from(args.next().unwrap_or_else(|| usage())),
             "--arch" | "--host-arch" => arch = args.next().unwrap_or_else(|| usage()),
             "--dumpdb" => dumpdb = true,
-            "-h" | "--help" => usage(),
+            "-h" | "--help" => help(),
             s if s.starts_with('-') => usage(),
             s => pkgs.push(s.to_string()),
         }
