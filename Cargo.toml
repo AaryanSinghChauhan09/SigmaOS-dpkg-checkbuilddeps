@@ -12,3 +12,6 @@ path = "src/lib.rs"
 [[bin]]
 name = "dpkg-checkbuilddeps"
 path = "src/main.rs"
+
+[dependencies]
+sigmaos-dpkg-architecture = { path = "../SigmaOS-dpkg-architecture" }

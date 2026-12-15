@@ -15,9 +15,13 @@ fn no_build_depends_reports_clean() {
     )
     .unwrap();
 
-    let out = bin().arg("-c").arg(&ctl).output().unwrap();
+    // Arrange/Act: control file is a positional operand (real CLI).
+    let out = bin().arg(&ctl).output().unwrap();
+
+    // Assert: clean run — success, silent on both streams.
     assert!(out.status.success());
-    assert!(String::from_utf8_lossy(&out.stdout).contains("no Build-Depends"));
+    assert!(out.stdout.is_empty());
+    assert!(out.stderr.is_empty());
 
     std::fs::remove_dir_all(&dir).ok();
 }
@@ -33,13 +37,18 @@ fn unsatisfiable_dep_fails() {
     )
     .unwrap();
 
-    // run with cwd=dir so default debian/control resolves
+    // Arrange/Act: run with cwd=dir so default debian/control resolves.
     let out = Command::new(env!("CARGO_BIN_EXE_dpkg-checkbuilddeps"))
         .current_dir(&dir)
         .output()
         .unwrap();
+
+    // Assert: failure with the unmet dependency reported on stderr.
     assert!(!out.status.success());
-    assert!(String::from_utf8_lossy(&out.stdout).contains("sigmaos-definitely-missing-pkg-xyz"));
+    assert!(out.stdout.is_empty());
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(err.contains("sigmaos-definitely-missing-pkg-xyz"));
+    assert!(err.contains("error"));
 
     std::fs::remove_dir_all(&dir).ok();
 }
