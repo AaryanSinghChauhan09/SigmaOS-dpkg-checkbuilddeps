@@ -191,6 +191,12 @@ fn split_comma(s: &str) -> Vec<String> {
     v
 }
 
+/// perl `split ' ', $s` — awk-style: trims, collapses whitespace runs,
+/// drops all empty fields.
+fn split_space_perl(s: &str) -> Vec<String> {
+    s.split_whitespace().map(str::to_string).collect()
+}
+
 // ---------------------------------------------------------------------------
 // Dpkg::Compression::FileHandle + Dpkg::Interface::Storable::load
 // ---------------------------------------------------------------------------
@@ -284,6 +290,7 @@ fn load_control(path: &str) -> Result<(String, String, Option<DecompPending>), S
         let mut buf = Vec::new();
         std::io::Read::read_to_end(&mut std::io::stdin().lock(), &mut buf)
             .map_err(|e| format!("cannot read -: {}", errno_text(&e)))?;
+        LAST_ERRNO.store(0, Ordering::Relaxed);
         return Ok((
             String::from_utf8_lossy(&buf).into_owned(),
             "<standard input>".into(),
@@ -311,6 +318,7 @@ fn load_control(path: &str) -> Result<(String, String, Option<DecompPending>), S
             Err(e) => return Err(format!("cannot read {path}: {}", errno_text(&e))),
         }
     };
+    LAST_ERRNO.store(0, Ordering::Relaxed);
     Ok((
         String::from_utf8_lossy(&bytes).into_owned(),
         path.to_string(),
@@ -1066,11 +1074,7 @@ impl ProfileState {
         self.cache_profiles = true;
         let mut profiles = profiles;
         if profiles.is_empty() && std::env::var_os("DEB_BUILD_PROFILES").is_some() {
-            profiles = std::env::var("DEB_BUILD_PROFILES")
-                .unwrap_or_default()
-                .split(' ')
-                .map(str::to_string)
-                .collect();
+            profiles = split_space_perl(&std::env::var("DEB_BUILD_PROFILES").unwrap_or_default());
         }
         update_build_profiles(&mut profiles, self.vendor.2);
         std::env::set_var("DEB_BUILD_PROFILES", profiles.join(" "));
@@ -1084,11 +1088,7 @@ impl ProfileState {
             return self.build_profiles.clone();
         }
         self.build_profiles = if std::env::var_os("DEB_BUILD_PROFILES").is_some() {
-            std::env::var("DEB_BUILD_PROFILES")
-                .unwrap_or_default()
-                .split(' ')
-                .map(str::to_string)
-                .collect()
+            split_space_perl(&std::env::var("DEB_BUILD_PROFILES").unwrap_or_default())
         } else {
             Vec::new()
         };
@@ -2363,6 +2363,8 @@ fn parse_status(path: &str, facts: &mut Facts, prog: &str, err: &mut dyn Write) 
             }
         }
     }
+    // close($status_fh) success leaves $! clear
+    LAST_ERRNO.store(0, Ordering::Relaxed);
     Ok(())
 }
 // ---------------------------------------------------------------------------
@@ -2503,6 +2505,7 @@ fn getopt(args: &[String], prog: &str, out: &mut dyn Write, err: &mut dyn Write)
                     }
                     'd' | 'c' | 'a' | 'P' => {
                         let val = match attached {
+                            Some("") => usageerr!("Option {} requires an argument", nc),
                             Some(v) => v.to_string(),
                             None => {
                                 i += 1;
@@ -2539,6 +2542,7 @@ fn getopt(args: &[String], prog: &str, out: &mut dyn Write, err: &mut dyn Write)
                     }
                     "admindir" => {
                         let val = match attached {
+                            Some("") => usageerr!("Option admindir requires an argument"),
                             Some(v) => v.to_string(),
                             None => {
                                 i += 1;
@@ -2627,11 +2631,23 @@ fn run(args: &[String], prog: &str, out: &mut dyn Write, err: &mut dyn Write) ->
         .map(String::as_str)
         .unwrap_or("debian/control");
 
-    let (text, desc, pending) = match load_control(controlfile) {
-        Ok(t) => t,
-        Err(m) => return Err(fatal_error(err, prog, &m)),
+    // Dpkg::Control::Info::new: `load()` only runs `if $opts{filename}` —
+    // perl-falsy names ("" or "0") skip loading entirely, leaving
+    // get_source() undef.
+    let perl_falsy_name = controlfile.is_empty() || controlfile == "0";
+    let (text, desc, pending) = if perl_falsy_name {
+        (String::new(), String::new(), None)
+    } else {
+        match load_control(controlfile) {
+            Ok(t) => t,
+            Err(m) => return Err(fatal_error(err, prog, &m)),
+        }
     };
-    let source = parse_info(&text, &desc, prog, err)?;
+    let source = if perl_falsy_name {
+        None
+    } else {
+        parse_info(&text, &desc, prog, err)?
+    };
     if let Some(p) = &pending {
         check_decomp_pending(p, prog, err)?;
     }
