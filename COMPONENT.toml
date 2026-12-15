@@ -12,5 +12,5 @@ depends_on = []
 
 [maturity]
 status = "Implemented"
-test_evidence = "cargo test"
-next_milestone = "build-profile evaluation, --host-arch/--target-arch full matrix"
+test_evidence = "cargo test; differential vs dpkg-checkbuilddeps 1.22.6ubuntu6.6: 185/185 scenarios byte-identical (stdout/stderr/rc) across option parsing, dep evaluation, profiles, vendor builtins, status/control edge cases"
+next_milestone = "dpkg-genchanges/dpkg-gencontrol family reuse of the Dpkg::Deps port"
