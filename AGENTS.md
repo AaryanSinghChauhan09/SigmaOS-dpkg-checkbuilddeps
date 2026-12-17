@@ -40,3 +40,7 @@ cargo fmt --check
 - Control::Info: perl-falsy filename (""/"0") skips load entirely.
 - Differential-verified: 185/185 scenarios identical vs real
   dpkg-checkbuilddeps 1.22.6ubuntu6.6.
+
+## Repository Skill
+
+- Read `.agents/skills/sigmaos-dpkg-checkbuilddeps-maintenance/SKILL.md` before changing code, tests, manifests, or documentation.
