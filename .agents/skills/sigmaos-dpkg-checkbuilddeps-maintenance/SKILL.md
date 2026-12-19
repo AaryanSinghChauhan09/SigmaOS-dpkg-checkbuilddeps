@@ -1,6 +1,6 @@
 ---
 name: sigmaos-dpkg-checkbuilddeps-maintenance
-description: Maintain SigmaOS-dpkg-checkbuilddeps (system): dpkg-checkbuilddeps-compatible Build-Depends satisfiability checker
+description: "Maintain SigmaOS-dpkg-checkbuilddeps (system): dpkg-checkbuilddeps-compatible Build-Depends satisfiability checker"
 ---
 
 # SigmaOS-dpkg-checkbuilddeps Maintenance & Parity Skill
