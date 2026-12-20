@@ -1,6 +1,18 @@
-# SigmaOS-dpkg-checkbuilddeps
-SigmaOS component. GPL-3.0-or-later. Rolling release.
-No unsafe code. AAA tests. No secrets in code.
+# SigmaOS-dpkg-checkbuilddeps Wiki
+
+Welcome to the SigmaOS-dpkg-checkbuilddeps documentation.
+
+dpkg-checkbuilddeps-compatible Build-Depends satisfiability checker.
+
+## Pages
+
+- [dpkg-checkbuilddeps_Wiki](dpkg-checkbuilddeps_Wiki.md)
+
+## Quick links
+
+- [README](../README.md) — quick-start and usage
+- [COMPONENT.toml](../COMPONENT.toml) — SigmaOS component metadata
+- [STATUS.md](../STATUS.md) — component status and agent notes
 
 ## Debian-track readiness
 
