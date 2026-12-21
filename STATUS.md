@@ -50,3 +50,16 @@ systems:
 
 See `AGENTS.md` — it is the authoritative rule set (build/test gates, no-unsafe, AAA tests,
 GPL-3.0-or-later, SigmaOS identity, no upstream references, fail-fast, secure defaults).
+
+<!-- sigmaos-whats-next:begin -->
+
+## What's next
+
+- **Declared maturity:** `Implemented`
+- **Next milestone:** dpkg-genchanges/dpkg-gencontrol family reuse of the Dpkg::Deps port
+- **Test evidence:** cargo test; differential vs dpkg-checkbuilddeps 1.22.6ubuntu6.6: 185/185 scenarios byte-identical (stdout/stderr/rc) across option parsing, dep evaluation, profiles, vendor builtins, status/control edge cases; tests/build-deb.sh PASS
+- Declared next milestone: dpkg-genchanges/dpkg-gencontrol family reuse of the Dpkg::Deps port
+- Harden edge cases, extend differential tests against the reference behavior, and wire the component into the ISO image / dependent suites.
+- Agent entry points: `AGENTS.md` (rules), `STATUS.md` (current state + fleet connections), `COMPONENT.toml` (contract), `wiki/` (full docs).
+
+<!-- sigmaos-whats-next:end -->
