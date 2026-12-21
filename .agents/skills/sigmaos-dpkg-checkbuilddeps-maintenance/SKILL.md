@@ -19,18 +19,18 @@ Use this skill whenever modifying `SigmaOS-dpkg-checkbuilddeps` code, tests, man
 | **Category** | Package Management |
 | **Language** | rust |
 | **License** | GPL-3.0-or-later |
-| **Tier** | Not recorded |
+| **Tier** | Tier 2 |
 | **Provides** | "dpkg-checkbuilddeps", "sigmaos-dpkg-checkbuilddeps" |
 | **Depends on** | None declared |
 
 ## 2. Current Status
 
-- **Working State:** Not recorded
-- **Maturity:** Not recorded
-- **Test Evidence:** Not recorded
-- **Next Milestone:** Not recorded
-- **CI Workflows:** Not recorded
-- **Git State:** Not recorded
+- **Working State:** Faithful port of dpkg-checkbuilddeps 1.22.6 perl script + Dpkg::Deps
+- **Maturity:** Production-ready for supported option surface
+- **Test Evidence:** 5 cargo tests + 185/185 differential scenarios identical vs real dpkg-checkbuilddeps 1.22.6
+- **Next Milestone:** Track upstream dpkg changes; extend coverage if new options land
+- **CI Workflows:** .github/workflows/ci.yml
+- **Git State:** `main` @ 046d015 clean, pushed
 
 ## 3. Rules & Guidelines
 
