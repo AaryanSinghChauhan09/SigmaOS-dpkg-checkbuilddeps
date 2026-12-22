@@ -8,11 +8,11 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-dpkg-checkbuilddeps
 - **Description:** dpkg-checkbuilddeps-compatible Build-Depends satisfiability checker
-- **Implementation:** Rust — 3 source file(s), ~2941 LOC + 3 shell script(s), ~208 LOC
+- **Implementation:** Rust — 3 source file(s), ~3165 LOC + 3 shell script(s), ~208 LOC
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 1
-- **Last commit:** docs(wiki): record differential-verification status on Home page (2026-12-21)
-- **Working tree:** 1 uncommitted change(s)
+- **Last commit:** feat(lib): expose deps engine + version API for downstream ports (2026-12-22)
+- **Working tree:** clean
 
 ## Connection status
 
