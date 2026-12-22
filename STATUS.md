@@ -15,7 +15,7 @@
 
 ## Contract
 
-- Provides:  dpkg-checkbuilddeps  sigmaos-dpkg-checkbuilddeps
+- Provides:  `dpkg-checkbuilddeps`, `sigmaos-dpkg-checkbuilddeps`
 - Depends on:  
 - Interconnect hook: `tools-sigmaos.sh`
 
