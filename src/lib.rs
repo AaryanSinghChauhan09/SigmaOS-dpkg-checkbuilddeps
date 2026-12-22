@@ -73,7 +73,8 @@ fn die_status() -> i32 {
 }
 
 /// Marker for perl `die` after the diagnostic was already printed.
-struct Die;
+/// Marker for perl `die` after the diagnostic was already printed.
+pub struct Die;
 
 /// `report(REPORT_ERROR, ...)` — progname 'bold', typename 'bold red'.
 fn report_error(err: &mut dyn Write, prog: &str, msg: &str) {
@@ -525,7 +526,7 @@ const REL_GE: &str = ">=";
 const REL_GT: &str = ">>";
 
 #[derive(Clone, Debug)]
-struct DpkgVersion {
+pub struct DpkgVersion {
     /// epoch string ("" only when input had an empty epoch part)
     epoch: String,
     no_epoch: bool,
@@ -538,7 +539,7 @@ struct DpkgVersion {
 
 impl DpkgVersion {
     /// `Dpkg::Version->new($ver)` — no validation.
-    fn new(ver: &str) -> Self {
+    pub fn new(ver: &str) -> Self {
         let (epoch, no_epoch, rest) = match ver.split_once(':') {
             // /^([^:]*):(.+)$/ — epoch may be empty, rest must be nonempty
             Some((e, r)) if !r.is_empty() => (e.to_string(), false, r),
@@ -560,23 +561,96 @@ impl DpkgVersion {
 
     /// `as_string()` — omits epoch/revision when absent in input.
     fn as_string(&self) -> String {
+        self.as_string_opts(false, false)
+    }
+
+    /// `as_string(%opts)` — `omit_epoch`/`omit_revision` force omission.
+    pub fn as_string_opts(&self, omit_epoch: bool, omit_revision: bool) -> String {
+        let no_epoch = omit_epoch || self.no_epoch;
+        let no_revision = omit_revision || self.no_revision;
         let mut s = String::new();
-        if !self.no_epoch {
+        if !no_epoch {
             s.push_str(&self.epoch);
             s.push(':');
         }
         s.push_str(&self.upstream);
-        if !self.no_revision {
+        if !no_revision {
             s.push('-');
             s.push_str(&self.revision);
         }
         s
     }
 
+    /// `is_native()` — true when the input had no revision part.
+    pub fn is_native(&self) -> bool {
+        self.no_revision
+    }
+
+    /// `epoch()` — "0" when the input had no epoch part.
+    pub fn epoch(&self) -> &str {
+        if self.no_epoch {
+            "0"
+        } else {
+            &self.epoch
+        }
+    }
+
+    /// `version()` — the upstream part.
+    pub fn version(&self) -> &str {
+        &self.upstream
+    }
+
+    /// `revision()` — "0" when the input had no revision part.
+    pub fn revision(&self) -> &str {
+        if self.no_revision {
+            "0"
+        } else {
+            &self.revision
+        }
+    }
+
     /// `is_valid()` → `version_check($self)` on the string form.
     fn is_valid(&self) -> bool {
         version_check(&self.as_string())
     }
+}
+
+/// `version_check($version)` in list context — Ok(()) models perl's
+/// `(1, '')`, Err(msg) models `(0, $msg)`.
+pub fn version_check_full(ver: &str) -> Result<(), String> {
+    if ver.is_empty() {
+        return Err("version number cannot be empty".to_string());
+    }
+    let v = DpkgVersion::new(ver);
+    if v.epoch().is_empty() {
+        return Err("epoch part of the version number cannot be empty".to_string());
+    }
+    if v.version().is_empty() {
+        return Err("upstream version cannot be empty".to_string());
+    }
+    if v.revision().is_empty() {
+        return Err("revision cannot be empty".to_string());
+    }
+    if v.version()
+        .chars()
+        .next()
+        .is_some_and(|c| !c.is_ascii_digit())
+    {
+        return Err("version number does not start with digit".to_string());
+    }
+    if let Some(c) = ver
+        .chars()
+        .find(|&c| !matches!(c, '-' | '+' | ':' | '.' | '0'..='9' | 'a'..='z' | 'A'..='Z' | '~'))
+    {
+        return Err(format!("version number contains illegal character '{c}'"));
+    }
+    if !v.epoch().chars().all(|c| c.is_ascii_digit()) {
+        return Err(format!(
+            "epoch part of the version number is not a number: '{}'",
+            v.epoch()
+        ));
+    }
+    Ok(())
 }
 
 /// `version_check($version)` on a plain string.
@@ -1103,12 +1177,13 @@ impl ProfileState {
 // ---------------------------------------------------------------------------
 
 /// Tri-state evaluation result: `Some(true)`/`Some(false)`/`None` (undef).
-type Tri = Option<bool>;
+pub type Tri = Option<bool>;
 
 /// `Dpkg::Deps::Simple` — one package dependency.
 #[derive(Clone)]
-struct Simple {
-    package: Option<String>,
+pub struct Simple {
+    /// Package name — `None` models the reset/empty dependency.
+    pub package: Option<String>,
     /// `:any`, `:native`, or an explicit arch qualifier
     archqual: Option<String>,
     /// normalized REL_* relation (only meaningful with `version`)
@@ -1147,8 +1222,21 @@ impl Simple {
     }
 
     /// `is_empty` — package field undef.
-    fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bool {
         self.package.is_none()
+    }
+
+    /// `$dep->{relation}` — the normalized REL_* constant or None.
+    pub fn relation(&self) -> Option<&'static str> {
+        self.relation
+    }
+
+    /// `$dep->{version}` stringified (full as_string form).
+    pub fn version_string(&self) -> String {
+        self.version
+            .as_ref()
+            .map(|v| v.as_string())
+            .unwrap_or_default()
     }
 
     /// `arch_is_concerned($host_arch)`.
@@ -1193,7 +1281,7 @@ impl Simple {
     }
 
     /// `output()` — "pkg[:qual] [(rel ver)] [[arches]] [<restr>...]"
-    fn output(&self) -> String {
+    pub fn output(&self) -> String {
         let mut res = self.package.clone().unwrap_or_default();
         if let Some(aq) = &self.archqual {
             res.push(':');
@@ -1271,6 +1359,7 @@ impl Simple {
         &mut self,
         dep: &str,
         build_dep: bool,
+        tests_dep: bool,
         prog: &str,
         err: &mut dyn Write,
     ) -> Result<bool, Die> {
@@ -1280,13 +1369,18 @@ impl Simple {
         while i < n && ws_byte(b[i]) {
             i += 1;
         }
-        // package name: [a-zA-Z0-9][a-zA-Z0-9+.-]*
-        if i >= n || !b[i].is_ascii_alphanumeric() {
+        // package name: [a-zA-Z0-9][a-zA-Z0-9+.-]* — tests_dep also
+        // allows '@' anywhere in the name (pkgname_re
+        // qr/[\@a-zA-Z0-9][\@a-zA-Z0-9+.-]*/).
+        let pkg_char = |c: u8| {
+            c.is_ascii_alphanumeric() || matches!(c, b'+' | b'.' | b'-') || (tests_dep && c == b'@')
+        };
+        if i >= n || !(b[i].is_ascii_alphanumeric() || (tests_dep && b[i] == b'@')) {
             return Ok(false);
         }
         let ps = i;
         i += 1;
-        while i < n && (b[i].is_ascii_alphanumeric() || matches!(b[i], b'+' | b'.' | b'-')) {
+        while i < n && pkg_char(b[i]) {
             i += 1;
         }
         let package = dep[ps..i].to_string();
@@ -1604,7 +1698,7 @@ fn match_tail(dep: &str, pos: usize) -> Option<TailMatch> {
 /// A dependency node — AND (comma list), OR (`|` alternates), Union
 /// (top-level comma list for Build-Conflicts), or Simple.
 #[derive(Clone)]
-enum Dep {
+pub enum Dep {
     Simple(Box<Simple>),
     And(Vec<Dep>),
     Or(Vec<Dep>),
@@ -1612,7 +1706,8 @@ enum Dep {
 }
 
 impl Dep {
-    fn children(&self) -> &[Dep] {
+    /// Child dependencies (empty for Simple).
+    pub fn children(&self) -> &[Dep] {
         match self {
             Dep::Simple(_) => &[],
             Dep::And(v) | Dep::Or(v) | Dep::Union(v) => v,
@@ -1627,7 +1722,7 @@ impl Dep {
     }
 
     /// `is_empty` — Multiple: empty list; Simple: package undef.
-    fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bool {
         match self {
             Dep::Simple(s) => s.is_empty(),
             _ => self.children().is_empty(),
@@ -1636,7 +1731,7 @@ impl Dep {
 
     /// `get_deps` — Simple returns itself unconditionally; containers
     /// return non-empty children.
-    fn get_deps(&self) -> Vec<&Dep> {
+    pub fn get_deps(&self) -> Vec<&Dep> {
         match self {
             Dep::Simple(_) => vec![self],
             _ => self.children().iter().filter(|d| !d.is_empty()).collect(),
@@ -1644,7 +1739,7 @@ impl Dep {
     }
 
     /// `output()` — AND/Union join ", ", OR joins " | ".
-    fn output(&self) -> String {
+    pub fn output(&self) -> String {
         match self {
             Dep::Simple(s) => s.output(),
             Dep::Or(_) => self
@@ -1705,7 +1800,12 @@ impl Dep {
     }
 
     /// `simplify_deps(\@facts)`.
-    fn simplify_deps(&mut self, facts: &Facts, prog: &str, err: &mut dyn Write) -> Result<(), Die> {
+    pub fn simplify_deps(
+        &mut self,
+        facts: &Facts,
+        prog: &str,
+        err: &mut dyn Write,
+    ) -> Result<(), Die> {
         match self {
             Dep::Simple(s) => {
                 if s.package.is_some() && facts.evaluate_simple_dep(s, prog, err)? == Some(true) {
@@ -1973,22 +2073,34 @@ fn deps_eval_implication(
 // deps_parse — line → dependency tree
 // ---------------------------------------------------------------------------
 
-struct DepsOpts<'a> {
-    union: bool,
-    r#virtual: bool,
-    build_dep: bool,
+/// Options for [`deps_parse`], mirroring `Dpkg::Deps::deps_parse`'s
+/// `%options`. `use_arch`/`use_profiles`/`tests_dep` default to perl's
+/// values at the call sites that set them explicitly.
+pub struct DepsOpts<'a> {
+    pub union: bool,
+    pub r#virtual: bool,
+    pub build_dep: bool,
     /// option values as passed (pre-default); resolved internally when
     /// reduce_arch is set
-    host_arch: Option<String>,
-    build_arch: Option<String>,
-    reduce_arch: bool,
-    reduce_profiles: bool,
-    build_profiles: &'a [String],
+    pub host_arch: Option<String>,
+    pub build_arch: Option<String>,
+    pub reduce_arch: bool,
+    pub reduce_profiles: bool,
+    pub build_profiles: &'a [String],
+    /// `$options{use_arch}` — keep `[arch]` restrictions (default 1).
+    pub use_arch: bool,
+    /// `$options{use_profiles}` — keep `<profile>` restrictions.
+    pub use_profiles: bool,
+    /// `$options{tests_dep}` — tests dependency; forces `build_dep`
+    /// and allows `@`-prefixed package names.
+    pub tests_dep: bool,
 }
 
 /// `deps_parse($dep_line, %options)` — Ok(None) models undef (a warning
 /// was already emitted).
-fn deps_parse(
+/// `deps_parse($dep_line, %options)` — Ok(None) models undef (a warning
+/// was already emitted).
+pub fn deps_parse(
     dep_line: &str,
     o: &DepsOpts,
     prog: &str,
@@ -2036,12 +2148,14 @@ fn deps_parse(
         o.build_arch.clone()
     };
 
+    // $options{tests_dep} implicitly (and forcibly) enables build_dep.
+    let build_dep = o.build_dep || o.tests_dep;
     let mut dep_list: Vec<Dep> = Vec::new();
     for dep_and in split_dep_list(&dep_line, b',') {
         let mut or_list: Vec<Dep> = Vec::new();
         for dep_or in split_dep_list(&dep_and, b'|') {
             let mut s = Simple::blank(host_arch.clone(), build_arch.clone());
-            if !s.parse_string(&dep_or, o.build_dep, prog, err)? {
+            if !s.parse_string(&dep_or, build_dep, o.tests_dep, prog, err)? {
                 warn(err, prog, &format!("can't parse dependency {dep_or}"));
                 return Ok(None);
             }
@@ -2055,6 +2169,15 @@ fn deps_parse(
                     ),
                 );
                 return Ok(None);
+            }
+            // $dep_simple->{arches} = undef unless $options{use_arch};
+            // $dep_simple->{restrictions} = undef unless
+            // $options{use_profiles}.
+            if !o.use_arch {
+                s.arches = None;
+            }
+            if !o.use_profiles {
+                s.restrictions = None;
             }
             // use_arch=1 → arches are never blanket-undef'd here
             if o.reduce_arch {
@@ -2102,6 +2225,98 @@ fn deps_parse(
 }
 
 // ---------------------------------------------------------------------------
+// Dpkg::Deps::deps_iterate / deps_compare / Multiple::sort
+// ---------------------------------------------------------------------------
+
+/// `deps_iterate($deps, $callback)` — depth-first visit of every
+/// `Dpkg::Deps::Simple` leaf; stops early when the callback returns
+/// a falsy value. Returns perl's truth value.
+pub fn deps_iterate<'a>(dep: &'a Dep, cb: &mut dyn FnMut(&'a Simple) -> bool) -> bool {
+    match dep {
+        Dep::Simple(s) => cb(s),
+        _ => {
+            let children = dep.get_deps();
+            // children: Vec<&'a Dep> — recurse over the dep list itself
+            let mut ok = true;
+            for c in &children {
+                if !deps_iterate(c, cb) {
+                    ok = false;
+                    break;
+                }
+            }
+            ok
+        }
+    }
+}
+
+/// `%relation_ordering` from Dpkg::Deps.
+fn relation_ordering(rel: Option<&'static str>) -> i64 {
+    match rel {
+        None => 0,
+        Some(REL_GE) => 1,
+        Some(REL_GT) => 2,
+        Some(REL_EQ) => 3,
+        Some(REL_LT) => 4,
+        Some(REL_LE) => 5,
+        _ => 0,
+    }
+}
+
+/// `deps_compare($a, $b)` — perl comparison; negative/zero/positive.
+pub fn deps_compare(a: &Dep, b: &Dep) -> i32 {
+    let mut as_: Vec<&Simple> = Vec::new();
+    let mut bs: Vec<&Simple> = Vec::new();
+    deps_iterate(a, &mut |s| {
+        as_.push(s);
+        true
+    });
+    deps_iterate(b, &mut |s| {
+        bs.push(s);
+        true
+    });
+    let mut i = 0usize;
+    loop {
+        let a = as_.get(i).copied();
+        let b = bs.get(i).copied();
+        i += 1;
+        let aundef = a.is_none_or(|s| s.is_empty());
+        let bundef = b.is_none_or(|s| s.is_empty());
+        if aundef && bundef {
+            return 0;
+        }
+        if aundef {
+            return -1;
+        }
+        if bundef {
+            return 1;
+        }
+        let (a, b) = (a.unwrap(), b.unwrap());
+        let res = (a.package.clone().unwrap_or_default())
+            .cmp(&b.package.clone().unwrap_or_default())
+            .then(relation_ordering(a.relation()).cmp(&relation_ordering(b.relation())))
+            .then(a.version_string().cmp(&b.version_string()));
+        let r = match res {
+            std::cmp::Ordering::Less => -1,
+            std::cmp::Ordering::Equal => 0,
+            std::cmp::Ordering::Greater => 1,
+        };
+        if r != 0 {
+            return r;
+        }
+    }
+}
+
+impl Dep {
+    /// `Multiple::sort()` — sorts the internal dependency list with
+    /// `deps_compare`; a no-op for Simple.
+    pub fn sort(&mut self) {
+        if let Some(children) = self.children_mut() {
+            children.sort_by(|a, b| deps_compare(a, b).cmp(&0));
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Dpkg::Deps::KnownFacts + parse_status
 // ---------------------------------------------------------------------------
 
@@ -2122,7 +2337,7 @@ struct Provided {
 
 /// `Dpkg::Deps::KnownFacts` — installed package + virtual package DB.
 #[derive(Default)]
-struct Facts {
+pub struct Facts {
     /// package name → instances in status-file order
     pkg: BTreeMap<String, Vec<InstalledPkg>>,
     /// virtual name → providers
@@ -2348,6 +2563,9 @@ fn parse_status(path: &str, facts: &mut Facts, prog: &str, err: &mut dyn Write) 
                 reduce_arch: true,
                 reduce_profiles: false,
                 build_profiles: &[],
+                use_arch: true,
+                use_profiles: true,
+                tests_dep: false,
             };
             if let Some(dep) = deps_parse(&prov, &o, prog, err)? {
                 for child in dep.get_deps() {
@@ -2708,6 +2926,9 @@ fn run(args: &[String], prog: &str, out: &mut dyn Write, err: &mut dyn Write) ->
             reduce_arch: true,
             reduce_profiles: true,
             build_profiles: &build_profiles,
+            use_arch: true,
+            use_profiles: true,
+            tests_dep: false,
         };
         let Some(mut dep) = deps_parse(bd_value.as_deref().unwrap(), &o, prog, err)? else {
             return Err(fatal_error(
@@ -2737,6 +2958,9 @@ fn run(args: &[String], prog: &str, out: &mut dyn Write, err: &mut dyn Write) ->
             reduce_arch: true,
             reduce_profiles: true,
             build_profiles: &build_profiles,
+            use_arch: true,
+            use_profiles: true,
+            tests_dep: false,
         };
         let Some(dep) = deps_parse(bc_value.as_deref().unwrap(), &o, prog, err)? else {
             return Err(fatal_error(
