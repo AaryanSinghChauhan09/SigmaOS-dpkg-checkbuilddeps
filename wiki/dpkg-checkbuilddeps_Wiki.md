@@ -6,7 +6,7 @@ dpkg-checkbuilddeps-compatible Build-Depends satisfiability checker
 
 SigmaOS-dpkg-checkbuilddeps is a SigmaOS component. **Language:** rust · **Tier:** 2 · **Stability:** beta
 
-**Provides:** `dpkg-checkbuilddeps` `sigmaos-dpkg-checkbuilddeps`
+**Provides:** `dpkg-checkbuilddeps`, `sigmaos-dpkg-checkbuilddeps`
 
 **Depends on:** (none)
 
