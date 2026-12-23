@@ -4,6 +4,7 @@ tier = 2
 stability = "beta"
 language = "rust"
 description = "dpkg-checkbuilddeps-compatible Build-Depends satisfiability checker"
+license = "GPL-3.0-or-later"
 upstream = []
 
 [contract]
