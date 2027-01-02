@@ -1,6 +1,6 @@
 ## SigmaOS-dpkg-checkbuilddeps
 
-- [Home](Home.md) — SigmaOS-dpkg-checkbuilddeps Wiki
+- [Home](Home.md)
 - [dpkg-checkbuilddeps_Wiki](dpkg-checkbuilddeps_Wiki.md) — SigmaOS-dpkg-checkbuilddeps Component Wiki
 
 ## Fleet
